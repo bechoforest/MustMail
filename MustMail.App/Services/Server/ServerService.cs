@@ -48,6 +48,7 @@ public partial class ServerService(
         // SMTP Server options
         SmtpServerOptionsBuilder smtpBuilder = new SmtpServerOptionsBuilder()
             .ServerName(config.CurrentValue.Smtp.Host)
+            .CustomSmtpGreeting(context => $"220 {context.ServerOptions.ServerName} ESMTP MustMail {BuildInfo.Version} ready, source code: {BuildInfo.SourceUrl}")
             .Endpoint(builder => builder
                           .Port(config.CurrentValue.Smtp.ImplicitTLSPort)
                           .IsSecure(true)

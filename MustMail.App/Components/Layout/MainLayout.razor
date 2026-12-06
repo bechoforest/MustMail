@@ -75,9 +75,45 @@
         </MudFabMenu>
     </MudAppBar>
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.ExtraLarge">
-                @Body
-        </MudContainer>
+        <div class="layout-page">
+            <div class="layout-content">
+                <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+                        @Body
+                </MudContainer>
+            </div>
+
+            @* Footer *@
+            <footer class="layout-footer">
+                <MudContainer MaxWidth="MaxWidth.ExtraLarge">
+                    <MudStack Row Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+
+                        <MudText Typo="Typo.caption">
+                            MustMail @BuildInfo.Version
+                            @if (BuildInfo.ShortCommit is not null)
+                            {
+                                <span class="layout-footer-commit">@BuildInfo.ShortCommit</span>
+                            }
+                        </MudText>
+
+                        <MudStack Row AlignItems="AlignItems.Center" Spacing="4">
+                            <MudLink Href="@BuildInfo.SourceUrl" Target="_blank" Typo="Typo.caption" Color="Color.Inherit" Underline="Underline.Hover" Class="layout-footer-link">
+                                <MudIcon Icon="@Icons.Custom.Brands.GitHub" Size="Size.Small" />
+                                Source code
+                            </MudLink>
+                            <MudLink Href="@BuildInfo.LicenseUrl" Target="_blank" Typo="Typo.caption" Color="Color.Inherit" Underline="Underline.Hover" Class="layout-footer-link">
+                                <MudIcon Icon="@Icons.Material.Outlined.Balance" Size="Size.Small" />
+                                @BuildInfo.License License
+                            </MudLink>
+                            <MudLink Href="/licenses" Typo="Typo.caption" Color="Color.Inherit" Underline="Underline.Hover" Class="layout-footer-link">
+                                <MudIcon Icon="@Icons.Material.Outlined.Inventory2" Size="Size.Small" />
+                                Third-party licenses
+                            </MudLink>
+                        </MudStack>
+
+                    </MudStack>
+                </MudContainer>
+            </footer>
+        </div>
     </MudMainContent>
 </MudLayout>
 
