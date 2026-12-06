@@ -85,6 +85,11 @@ LoggerConfiguration loggerConfig = new LoggerConfiguration()
     .Filter.ByExcluding(e => Matching.FromSource("DbUp")(e) &&
                              (e.MessageTemplate.Text.StartsWith("Checking whether journal table exists", StringComparison.Ordinal) ||
                               e.MessageTemplate.Text.StartsWith("Fetching list of already executed scripts", StringComparison.Ordinal)))
+    // Remove Quartz scheduler job factory and started messages
+    .Filter.ByExcluding(e => Matching.FromSource("Quartz.Core.QuartzScheduler")(e) &&
+                             (e.MessageTemplate.Text.StartsWith("JobFactory set to", StringComparison.Ordinal) ||
+                              (e.MessageTemplate.Text.StartsWith("Scheduler ", StringComparison.Ordinal) &&
+                               e.MessageTemplate.Text.EndsWith(" started.", StringComparison.Ordinal))))
     .ReadFrom.Configuration(builder.Configuration);
 
 
@@ -551,10 +556,10 @@ builder.Services.AddResiliencePipeline("graph-send", static (builder, context) =
 
 // Create jobs to clean up expired messages and, if we are storing emails, their content on disk
 _ = builder.Services.AddQuartz(q => {
-    // Run job now
+    // Run job 5 minutes after startup, catches up on any daily runs missed while MustMail was not running
     _ = q.ScheduleJob<CleanupMailService>(trigger => trigger
-                                          .WithIdentity("Cleanup Job Immediate")
-                                          .StartNow()
+                                          .WithIdentity("Cleanup Job Startup")
+                                          .StartAt(DateTimeOffset.UtcNow.AddMinutes(5))
                                      );
 
     // Run job daily at 03:00 server time
@@ -566,16 +571,16 @@ _ = builder.Services.AddQuartz(q => {
     
     if (mustMailConfiguration.Mail.StoreMailContent)
     {
-        // Run job now
+        // Run job 7 minutes after startup, offset from the mail cleanup so they don't run at the same time
         _ = q.ScheduleJob<CleanupMailContentService>(trigger => trigger
-                                              .WithIdentity("Cleanup Content Job Immediate")
-                                              .StartNow()
+                                              .WithIdentity("Cleanup Content Job Startup")
+                                              .StartAt(DateTimeOffset.UtcNow.AddMinutes(7))
                                          );
 
-        // Run job daily at 03:00 server time
+        // Run job daily at 03:15 server time, offset from the mail cleanup so they don't run at the same time
         _ = q.ScheduleJob<CleanupMailContentService>(trigger => trigger
                                               .WithIdentity("Cleanup Content Job Daily")
-                                              .WithCronSchedule("0 0 3 * * ?")
+                                              .WithCronSchedule("0 15 3 * * ?")
                                               .WithDescription("Remove any email content older than the retention configuration every day")
                                          );
     }
