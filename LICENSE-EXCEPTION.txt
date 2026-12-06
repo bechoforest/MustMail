@@ -1,0 +1,22 @@
+MustMail is licensed under the GNU Affero General Public License version 3
+(see LICENSE.txt), with the following additional permission.
+
+Additional permission under GNU AGPL version 3 section 7
+
+If you modify this Program, or any covered work, by linking or combining it
+with Microsoft.Data.SqlClient, or any of the libraries it depends on
+(including Microsoft.Data.SqlClient.SNI.runtime and
+Microsoft.Identity.Client.NativeInterop), containing parts covered by the
+terms of their respective Microsoft license terms, the licensors of this
+Program grant you additional permission to convey the resulting work.
+Corresponding Source for a non-source form of such a combination shall not
+include the source code for the parts of those libraries used as well as
+that of the covered work.
+
+This permission applies only to those libraries. The Corresponding Source
+for MustMail itself, and for any other covered work, must still be provided
+under the terms of the GNU AGPL version 3.
+
+If you modify MustMail, you may extend this exception to your version, but
+you are not obligated to do so. If you do not wish to do so, delete this
+exception statement from your version.
