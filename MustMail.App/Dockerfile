@@ -21,10 +21,13 @@ RUN dotnet build "MustMail.App.csproj" -c "$BUILD_CONFIGURATION" -o /app/build
 # This stage is used to publish the service project to be copied to the final stage
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "MustMail.App.csproj" -c "$BUILD_CONFIGURATION" -o /app/publish /p:UseAppHost=false
+ARG TARGETARCH=amd64
+RUN dotnet publish "MustMail.App.csproj" -c "$BUILD_CONFIGURATION" -o /app/publish --os linux -a "$TARGETARCH" --self-contained false /p:UseAppHost=false
 
 # This stage is used in production or when running from VS in regular mode (Default when not using the Debug configuration)
 FROM base AS final
+LABEL org.opencontainers.image.source="https://github.com/bechoforest/MustMail" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
 WORKDIR /app
 COPY --from=publish /app/publish .
 HEALTHCHECK CMD ["curl", "--fail", "http://localhost:5000/healthz"]
