@@ -34,8 +34,8 @@ public partial class CleanupMailContentService(IOptionsMonitor<Configuration> co
         // Remove the .eml file and attachment folder for each expired message
         foreach (string id in expiredIds)
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "data", "maildrop", $"{id}.eml");
-            string attachmentsPath = Path.Combine(AppContext.BaseDirectory, "maildrop", id);
+            string path = Path.Combine(AppContext.BaseDirectory, "Data", "maildrop", $"{id}.eml");
+            string attachmentsPath = Path.Combine(AppContext.BaseDirectory, "Data", "maildrop", id);
 
             // Delete the file if it exists
             if (File.Exists(path))
