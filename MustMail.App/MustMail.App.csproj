@@ -10,7 +10,7 @@
         <DockerfileContext>.</DockerfileContext>
     </PropertyGroup>
 
-
+    <!-- Package references -->
     <ItemGroup>
         <PackageReference Include="AspNetCore.Authentication.ApiKey" Version="9.0.0" />
         <PackageReference Include="CodeBeam.MudBlazor.Extensions" Version="9.14.0" />
@@ -53,6 +53,7 @@
         <PackageReference Include="SmtpServer" Version="11.1.0" />
     </ItemGroup>
 
+    <!-- Using directives -->
     <ItemGroup>
         <Using Include="Microsoft.AspNetCore.Components" />
         <Using Include="Microsoft.EntityFrameworkCore" />
@@ -61,6 +62,7 @@
         <Using Include="MustMail.App.Models" />
     </ItemGroup>
 
+    <!-- Content files for database scripts -->
     <ItemGroup>
         <Content Include="..\MustMail.Migrations.Postgres\Scripts\*">
             <Link>Db\Scripts\Postgres\%(RecursiveDir)%(Filename)%(Extension)</Link>
@@ -88,5 +90,36 @@
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
     </ItemGroup>
+
+    <!-- License and third-party notices shipped with every build, release archive and container image -->
+    <ItemGroup>
+        <Content Include="..\LICENSE.txt;..\LICENSE-EXCEPTION.txt;..\THIRD-PARTY-NOTICES.json">
+            <Link>%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+            <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+        </Content>
+        <Content Include="..\licenses\*">
+            <Link>licenses\%(RecursiveDir)%(Filename)%(Extension)</Link>
+            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+            <CopyToPublishDirectory>Always</CopyToPublishDirectory>
+            <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+        </Content>
+    </ItemGroup>
+
+    <!--
+        Regenerates THIRD-PARTY-NOTICES.json and the licenses folder, run after changing packages:
+        dotnet msbuild MustMail.App -t:UpdateThirdPartyNotices
+        Requires the nuget-license .NET tool to be installed globally
+        nuget-license-mappings.json maps license URLs to license types for packages that only declare a URL
+    -->
+    <Target Name="UpdateThirdPartyNotices">
+        <PropertyGroup>
+            <!-- Build-time only packages that are not shipped -->
+            <ThirdPartyNoticesIgnored>Microsoft.VisualStudio.Azure.Containers.Tools.Targets</ThirdPartyNoticesIgnored>
+        </PropertyGroup>
+        <RemoveDir Directories="..\licenses" />
+        <Exec WorkingDirectory=".." Command="nuget-license -i MustMail.App/MustMail.App.csproj -t -o JsonPretty -fo THIRD-PARTY-NOTICES.json -d licenses -mapping nuget-license-mappings.json -ignore &quot;$(ThirdPartyNoticesIgnored)&quot;" />
+    </Target>
 
 </Project>

@@ -1,0 +1,139 @@
+@page "/licenses"
+@inherits LicensesBase
+<PageTitle> MustMail - Licenses</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mt-1">Licenses</MudText>
+
+<MudText Typo="Typo.subtitle2">
+	The license MustMail is released under, and the open source and third-party packages it is built with.
+</MudText>
+
+@* MustMail's own license *@
+<MudPaper Elevation="3" Class="pa-6 mt-4">
+	<MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Spacing="4">
+
+		<MudStack Spacing="1">
+			<MudStack Row AlignItems="AlignItems.Center" Spacing="2">
+				<MudText Typo="Typo.h5">MustMail</MudText>
+				<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@BuildInfo.FullVersion</MudChip>
+				<MudChip T="string" Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Outlined.Balance">@BuildInfo.License</MudChip>
+			</MudStack>
+			<MudText Typo="Typo.body2" Color="Color.Secondary" Style="max-width: 640px;">
+				Free software, you can use, study, share and modify it under the terms of the GNU Affero General Public
+				License. An additional permission allows MustMail to be distributed with Microsoft's SQL Server client libraries.
+			</MudText>
+		</MudStack>
+
+		<MudStack Row Wrap="Wrap.Wrap" Spacing="2">
+			<MudButton Href="@BuildInfo.SourceUrl" Target="_blank" Variant="Variant.Filled" Color="Color.Primary"
+					   StartIcon="@Icons.Custom.Brands.GitHub">
+				Source code
+			</MudButton>
+			<MudButton Href="@BuildInfo.LicenseUrl" Target="_blank" Variant="Variant.Outlined" Color="Color.Primary"
+					   StartIcon="@Icons.Material.Outlined.Description">
+				License
+			</MudButton>
+			<MudButton Href="@BuildInfo.LicenseExceptionUrl" Target="_blank" Variant="Variant.Outlined" Color="Color.Primary"
+					   StartIcon="@Icons.Material.Outlined.Gavel">
+				Additional permission
+			</MudButton>
+		</MudStack>
+
+	</MudStack>
+</MudPaper>
+
+@* Third-party packages *@
+<MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.End" Justify="Justify.SpaceBetween" Class="mt-8 mb-2" Spacing="2">
+	<MudStack Spacing="0">
+		<MudText Typo="Typo.h6">Third-party packages</MudText>
+		<MudText Typo="Typo.caption" Color="Color.Secondary">
+			Full license texts are included with MustMail in <code>@BuildInfo.ThirdPartyNoticesFile</code> and the
+			<code>licenses</code> folder.
+		</MudText>
+	</MudStack>
+	<MudTextField T="string" @bind-Value="SearchString" Immediate="true" Placeholder="Search packages" Clearable="true"
+				  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Outlined"
+				  Margin="Margin.Dense" Style="max-width: 320px;" />
+</MudStack>
+
+@if (NoticesMissing)
+{
+	<MudAlert Severity="Severity.Warning">
+		@BuildInfo.ThirdPartyNoticesFile was not found next to MustMail, third-party licenses can be viewed in the
+		<MudLink Href="@BuildInfo.SourceUrl" Target="_blank">source code</MudLink>.
+	</MudAlert>
+}
+else
+{
+	List<LicenseGroup> groups = [.. Groups];
+
+	if (groups.Count == 0)
+	{
+		<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-4">No packages match "@SearchString".</MudText>
+	}
+
+	<MudExpansionPanels MultiExpansion="true" Elevation="1">
+		@foreach (LicenseGroup group in groups)
+		{
+			(string label, string description, Color color, string icon) = Describe(group.Category);
+
+			@* Key on searching so panels re-render expanded while a search is active *@
+			<MudExpansionPanel @key="@($"{group.License}-{IsSearching}")" Expanded="@IsSearching">
+				<TitleContent>
+					<MudStack Row AlignItems="AlignItems.Center" Wrap="Wrap.Wrap" Spacing="2">
+						<MudIcon Icon="@icon" Color="@color" />
+						<MudText Typo="Typo.subtitle1" Style="font-weight: 600;">@group.License</MudText>
+						<MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="@color">@label</MudChip>
+						<MudText Typo="Typo.caption" Color="Color.Secondary">
+							@group.Packages.Count @(group.Packages.Count == 1 ? "package" : "packages")
+						</MudText>
+					</MudStack>
+				</TitleContent>
+				<ChildContent>
+					<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">@description</MudText>
+
+					<MudGrid Spacing="2">
+						@foreach (ThirdPartyPackage package in group.Packages)
+						{
+							<MudItem xs="12" sm="6" lg="4">
+								<MudPaper Outlined="true" Class="pa-3" Style="height: 100%;">
+									<MudStack Spacing="1">
+										<MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Spacing="1">
+											@if (string.IsNullOrWhiteSpace(package.PackageProjectUrl))
+											{
+												<MudText Typo="Typo.body2" Style="font-weight: 600; word-break: break-word;">@package.PackageId</MudText>
+											}
+											else
+											{
+												<MudLink Href="@package.PackageProjectUrl" Target="_blank" Typo="Typo.body2"
+														 Style="font-weight: 600; word-break: break-word;">
+													@package.PackageId
+												</MudLink>
+											}
+											<MudText Typo="Typo.caption" Color="Color.Secondary" Style="white-space: nowrap;">
+												v@(package.PackageVersion)
+											</MudText>
+										</MudStack>
+
+										@if (!string.IsNullOrWhiteSpace(package.Copyright))
+										{
+											<MudText Typo="Typo.caption" Color="Color.Secondary">@package.Copyright</MudText>
+										}
+
+										@if (!string.IsNullOrWhiteSpace(package.LicenseUrl))
+										{
+											<MudLink Href="@package.LicenseUrl" Target="_blank" Typo="Typo.caption" Class="d-inline-flex align-center gap-1">
+												<MudIcon Icon="@Icons.Material.Outlined.OpenInNew" Style="font-size: 14px;" />
+												View license
+											</MudLink>
+										}
+									</MudStack>
+								</MudPaper>
+							</MudItem>
+						}
+					</MudGrid>
+				</ChildContent>
+			</MudExpansionPanel>
+		}
+	</MudExpansionPanels>
+}
