@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration.EnvironmentVariables;
+﻿using Geralt;
+using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Win32;
 using Serilog;
 using System.Runtime.InteropServices;
@@ -100,6 +101,17 @@ public static class Helpers
                             openSslVersionString);
             }
         }
+    }
+
+    // Geralt loads libsodium lazily on first use, check it can be loaded now so a missing native dependency fails at startup rather than on the first SMTP login
+    public static void CheckLibsodium()
+    {
+        if (NativeLibrary.TryLoad("libsodium", typeof(Argon2id).Assembly, null, out _))
+            return;
+
+        throw new InvalidOperationException(RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
+            ? "Could not load libsodium. Install the latest Microsoft Visual C++ Redistributable (https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) and try again."
+            : "Could not load libsodium for this platform.");
     }
 
     public static string ToPlaceholder(string? value)

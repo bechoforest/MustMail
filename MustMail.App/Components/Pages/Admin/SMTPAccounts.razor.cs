@@ -1,5 +1,6 @@
-﻿using Isopoh.Cryptography.Argon2;
+﻿using Geralt;
 using Microsoft.JSInterop;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -94,8 +95,10 @@ public partial class SMTPAccountsBase : ComponentBase
         // New item
         if (item.Id == 0)
         {
-            // Hash the password
-            item.Password = Argon2.Hash(item.Password);
+            // Hash the password with Argon2id (m=64 MiB, t=3, p=1)
+            char[] passwordHash = new char[Argon2id.HashSize];
+            Argon2id.ComputeHash(passwordHash, Encoding.UTF8.GetBytes(item.Password), 3, 64 * 1024 * 1024);
+            item.Password = new string(passwordHash).TrimEnd('\0');
 
             // Add the account to the database
             _ = await dbContext.SMTPAccount.AddAsync(item);
@@ -117,9 +120,13 @@ public partial class SMTPAccountsBase : ComponentBase
         if (smtpAccount == null)
             return DataGridEditFormAction.Close;
 
-        // If the user has updated the password we need to hash it
+        // If the user has updated the password we need to hash it with Argon2id (m=64 MiB, t=3, p=1)
         if (item.Password != smtpAccount.Password)
-            item.Password = Argon2.Hash(item.Password);
+        {
+            char[] passwordHash = new char[Argon2id.HashSize];
+            Argon2id.ComputeHash(passwordHash, Encoding.UTF8.GetBytes(item.Password), 3, 64 * 1024 * 1024);
+            item.Password = new string(passwordHash).TrimEnd('\0');
+        }
 
         // Update values in DB
         dbContext.Entry(smtpAccount).CurrentValues.SetValues(item);

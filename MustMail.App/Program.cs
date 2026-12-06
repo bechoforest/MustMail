@@ -4,7 +4,7 @@ using Azure.Identity;
 using DbUp;
 using DbUp.Engine;
 using Duende.AccessTokenManagement.OpenIdConnect;
-using Isopoh.Cryptography.Argon2;
+using Geralt;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
@@ -25,6 +25,7 @@ using Serilog.Events;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
+using System.Text;
 using System.Text.Json;
 using Polly;
 using MustMail.App.API;
@@ -97,6 +98,9 @@ Log.Information(Assembly.GetEntryAssembly()!.GetName().Version?.ToString(3)!);
 
 // Check post-quantum key exchange is available for OIDC and Graph
 Helpers.CheckPostQuantumKeyExchange();
+
+// Check libsodium (used for SMTP account password hashing) can be loaded
+Helpers.CheckLibsodium();
 
 // Validate required environment variables
 Helpers.ValidateEnvironmentVariables();
@@ -625,11 +629,15 @@ using (IServiceScope scope = app.Services.CreateScope())
 
             if (!dbContext.SMTPAccount.Any(u => u.Username == username))
             {
+                // Hash the password with Argon2id (m=64 MiB, t=3, p=1)
+                char[] passwordHash = new char[Argon2id.HashSize];
+                Argon2id.ComputeHash(passwordHash, Encoding.UTF8.GetBytes(password), 3, 64 * 1024 * 1024);
+
                 // Create account
                 dbContext.SMTPAccount.Add(new SMTPAccount
                 {
                     Username = username,
-                    Password = Argon2.Hash(password),
+                    Password = new string(passwordHash).TrimEnd('\0'),
                     Description = $"Account {username} bootstrapped from environment variable"
                 });
 

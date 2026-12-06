@@ -1,6 +1,7 @@
-﻿using System.Net;
+﻿using Geralt;
+using System.Net;
+using System.Text;
 using System.Threading.RateLimiting;
-using Isopoh.Cryptography.Argon2;
 using SmtpServer;
 using SmtpServer.Authentication;
 
@@ -54,7 +55,7 @@ public partial class UserAuthenticator(ILogger<UserAuthenticator> logger, IDbCon
         }
 
         // Bad password
-        if (!Argon2.Verify(account.Password, password))
+        if (!Argon2id.VerifyHash(account.Password, Encoding.UTF8.GetBytes(password)))
         {
             RateLimitLease ipLease = _ipRateLimiter.AttemptAcquire(ipAddress);
             RateLimitLease userLease = _userRateLimiter.AttemptAcquire(account.Username);

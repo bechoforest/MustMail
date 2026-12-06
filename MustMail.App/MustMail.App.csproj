@@ -23,7 +23,7 @@
         <PackageReference Include="dbup-sqlserver" Version="7.2.0" />
         <PackageReference Include="Duende.AccessTokenManagement.OpenIdConnect" Version="4.3.0" />
         <PackageReference Include="HtmlSanitizer" Version="11.0.75" />
-        <PackageReference Include="Isopoh.Cryptography.Argon2" Version="2.0.0" />
+        <PackageReference Include="Geralt" Version="4.5.0" />
         <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
         <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="10.0.15" />
         <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
