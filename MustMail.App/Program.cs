@@ -22,7 +22,7 @@ using MustMail.App.Services.Server;
 using Quartz;
 using Serilog;
 using Serilog.Events;
-using System.Reflection;
+using Serilog.Filters;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -75,11 +75,16 @@ LoggerConfiguration loggerConfig = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Information)
     .MinimumLevel.Override("Microsoft.WebTools.BrowserLink.Net.BrowserLinkMiddleware", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.Extensions.Localization.ResourceManagerStringLocalizer", LogEventLevel.Information)
-    .MinimumLevel.Override("Quartz.Core.QuartzSchedulerThread", LogEventLevel.Information)
-    .MinimumLevel.Override("Quartz.Impl.StdSchedulerFactory", LogEventLevel.Warning)
-    .MinimumLevel.Override("Quartz.Core.SchedulerSignalerImpl", LogEventLevel.Warning)
-    .MinimumLevel.Override("Quartz.Simpl.RAMJobStore", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Extensions.Hosting", LogEventLevel.Information)
+    // Only log Quartz scheduler start and stop, and the jobs being added
+    .MinimumLevel.Override("Quartz", LogEventLevel.Warning)
+    .MinimumLevel.Override("Quartz.Core.QuartzScheduler", LogEventLevel.Information)
+    .MinimumLevel.Override("Quartz.Configuration.ContainerConfigurationProcessor", LogEventLevel.Information)
+    // Remove DbUp journal housekeeping messages, the upgrade start, scripts executed and result are still logged
+    .Filter.ByExcluding(e => Matching.FromSource("DbUp")(e) &&
+                             (e.MessageTemplate.Text.StartsWith("Checking whether journal table exists", StringComparison.Ordinal) ||
+                              e.MessageTemplate.Text.StartsWith("Fetching list of already executed scripts", StringComparison.Ordinal)))
     .ReadFrom.Configuration(builder.Configuration);
 
 
@@ -92,9 +97,10 @@ using ILoggerFactory loggerFactory = new LoggerFactory().AddSerilog(Log.Logger);
 // Set Serilog as the logging provider
 builder.Services.AddSerilog();
 
-// Version and copyright message
-Log.Information("MustMail");
-Log.Information(Assembly.GetEntryAssembly()!.GetName().Version?.ToString(3)!);
+// Version, license and source code message
+Log.Information("MustMail {Version}", BuildInfo.FullVersion);
+Log.Information("Licensed under the {License}, source code: {SourceUrl}", BuildInfo.License, BuildInfo.SourceUrl);
+Log.Information("Third-party licenses: {ThirdPartyNoticesUrl}", BuildInfo.ThirdPartyNoticesUrl);
 
 // Check post-quantum key exchange is available for OIDC and Graph
 Helpers.CheckPostQuantumKeyExchange();
@@ -551,11 +557,11 @@ _ = builder.Services.AddQuartz(q => {
                                           .StartNow()
                                      );
 
-    // Run job on the hour every hour
+    // Run job daily at 03:00 server time
     _ = q.ScheduleJob<CleanupMailService>(trigger => trigger
-                                          .WithIdentity("Cleanup Job Hourly")
-                                          .WithCronSchedule("0 0 * * * ?")
-                                          .WithDescription("Remove any emails older than the retention configuration every hour")
+                                          .WithIdentity("Cleanup Job Daily")
+                                          .WithCronSchedule("0 0 3 * * ?")
+                                          .WithDescription("Remove any emails older than the retention configuration every day")
                                      );
     
     if (mustMailConfiguration.Mail.StoreMailContent)
@@ -566,11 +572,11 @@ _ = builder.Services.AddQuartz(q => {
                                               .StartNow()
                                          );
 
-        // Run job on the hour every hour
+        // Run job daily at 03:00 server time
         _ = q.ScheduleJob<CleanupMailContentService>(trigger => trigger
-                                              .WithIdentity("Cleanup Content Job Hourly")
-                                              .WithCronSchedule("0 0 * * * ?")
-                                              .WithDescription("Remove any email content older than the retention configuration every hour")
+                                              .WithIdentity("Cleanup Content Job Daily")
+                                              .WithCronSchedule("0 0 3 * * ?")
+                                              .WithDescription("Remove any email content older than the retention configuration every day")
                                          );
     }
 });
