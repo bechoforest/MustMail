@@ -14,7 +14,6 @@
     <ItemGroup>
         <PackageReference Include="AspNetCore.Authentication.ApiKey" Version="9.0.0" />
         <PackageReference Include="CodeBeam.MudBlazor.Extensions" Version="9.14.0" />
-        <PackageReference Include="CompareNETObjects" Version="4.85.0" />
         <PackageReference Include="dbup" Version="5.0.41" />
         <PackageReference Include="dbup-core" Version="6.1.1" />
         <PackageReference Include="dbup-mysql" Version="6.1.0" />

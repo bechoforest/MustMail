@@ -12,7 +12,7 @@
 	<MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@ValidateAndSave">Save</MudButton>
 </MudStack>
 
-<MudForm @ref="SettingsForm" Model="Configuration" Validation="new DataAnnotationsValidator()">
+<MudForm @ref="SettingsForm" Model="Configuration" Validation="new DataAnnotationsValidator()" FieldChanged="@OnFieldChanged">
 	<MudGrid Spacing="8">
 		@* Allowed Hosts *@
 		<MudItem xs="12" md="6">
