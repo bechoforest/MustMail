@@ -136,7 +136,9 @@
 			</HeaderContent>
 			<RowTemplate>
 				<MudTd>
-					<MudTextField @bind-Value="context" Immediate="true"/>
+					<MudTextField T="string" Value="context"
+					              ValueChanged="@(v => UpdateAllowedSender(context, v))"
+					              Validation="@(new Func<string, string?>(ValidateAllowedEmail))"/>
 				</MudTd>
 				<MudTd>
 					<MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
