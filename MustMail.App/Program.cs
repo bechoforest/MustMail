@@ -102,13 +102,32 @@ using ILoggerFactory loggerFactory = new LoggerFactory().AddSerilog(Log.Logger);
 // Set Serilog as the logging provider
 builder.Services.AddSerilog();
 
+// Banner is written straight to the console so it is not timestamped or sent to other sinks, turn it off if console output is parsed e.g. as JSON
+bool showBanner = builder.Configuration.GetValue("Serilog:Banner", true);
+
+if (showBanner)
+{
+    Console.WriteLine("""
+
+      __  __           _   __  __       _ _
+     |  \/  |_   _ ___| |_|  \/  | __ _(_) |
+     | |\/| | | | / __| __| |\/| |/ _` | | |
+     | |  | | |_| \__ \ |_| |  | | (_| | | |
+     |_|  |_|\__,_|___/\__|_|  |_|\__,_|_|_|
+
+    """);
+}
+
 // Version, license and source code message
 Log.Information("MustMail {Version}", BuildInfo.FullVersion);
 Log.Information("Licensed under the {License}, source code: {SourceUrl}", BuildInfo.License, BuildInfo.SourceUrl);
 Log.Information("Third-party licenses: {ThirdPartyNoticesUrl}", BuildInfo.ThirdPartyNoticesUrl);
 
-// Check post-quantum key exchange is available for OIDC and Graph
-Helpers.CheckPostQuantumKeyExchange();
+// Separate the banner and license notice from the application logs
+if (showBanner)
+{
+    Console.WriteLine(new string('-', 80));
+}
 
 // Check libsodium (used for SMTP account password hashing) can be loaded
 Helpers.CheckLibsodium();
@@ -232,6 +251,9 @@ Log.Logger.Information(
 
 // Log configuration
 Log.Information("Configuration: \n {Serialize}", JsonSerializer.Serialize(mustMailConfiguration, JsonDefaults.Options));
+
+// Check post-quantum key exchange is available for OIDC and Graph
+Helpers.CheckPostQuantumKeyExchange();
 
 // Create DbUp upgrader for database migrations 
 UpgradeEngine upgrader;

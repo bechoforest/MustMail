@@ -723,6 +723,7 @@ Configure a file logging sink in Serilog.
     "Enabled": false // Set to true to expose the /api/stats endpoint, the key must be set with the MustMail__Api__Key environment variable
   },
   "Serilog": {
+    "Banner": true, // Set to false to hide the startup banner and separator in the console, e.g. when console output is parsed as JSON
     "Using": [
       "Serilog.Sinks.Console",
       "Serilog.Sinks.File"

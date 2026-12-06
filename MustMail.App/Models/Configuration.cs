@@ -96,6 +96,7 @@ public class ApiConfiguration
 
 public class SerilogConfiguration
 {
+    public bool Banner { get; set; } = true;
     public List<string> Using { get; set; } = [];
     public MinimumLevelConfiguration MinimumLevel { get; init; } = new MinimumLevelConfiguration();
     public List<WriteToConfiguration> WriteTo { get; init; } = [];
