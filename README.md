@@ -2,7 +2,7 @@
     <img src="https://img.shields.io/badge/.NET-5C2D91">
     <img src="https://img.shields.io/github/languages/top/bechoforest/MustMail">
     <img src="https://img.shields.io/github/v/release/bechoforest/MustMail">
-    <img src="https://qlty.sh/gh/bechoforest/projects/MustMail/maintainability.png">
+    <img src="https://qlty.sh/gh/bechoforest/projects/MustMail/maintainability.svg" alt="Maintainability" />
     <a href="https://github.com/bechoforest/mustmail/actions/workflows/run_unit_tests.yml">
     <img src="https://github.com/bechoforest/mustmail/actions/workflows/run_unit_tests.yml/badge.svg" alt="Tests">
   </a>
@@ -25,11 +25,13 @@
 </p>
 
 ## About
+
 As of January 2023, Microsoft disabled basic authentication for Exchange, requiring users to switch to OAuth. While basic authentication for SMTP AUTH is still available if you have "Security defaults" turned off, this application offers a solution if you want "Security Defaults" enabled and the application you are trying to send emails from does not support SMTP AUTH using OAuth, and you cannot or do not want to use direct send.
 
 An SMTP server and mail gateway that accepts incoming email and relays it through the Microsoft Graph API using OAuth authentication. It supports SMTP authentication, TLS encryption, message storage, and provides a web interface for managing mail.
 
 Features:
+
 - SMTP authentication support
 - TLS encryption (STARTTLS and implicit TLS)
 - Local mail storage
@@ -41,12 +43,13 @@ Features:
 - Retry failed email deliveries with backoff
 - Send delivery errors to a notification address and users (if enabled), store them in the logs, and record them for review on the admin Failed Messages page
 - Optional API key-authenticated stats endpoint for basic usage metrics
+- Microsoft national / sovereign cloud support (GCC High, DoD, China)
+- Post-quantum TLS key exchange (X25519MLKEM768) for OpenID Connect and Microsoft Graph connections, where the OS supports it
 
 <img src=".images/architecture.excalidraw.svg">
 
-
-
 ## Screenshots
+
 <p align="center">
   <img src=".images/MustMail - Home.png" width=100%" />
 </p>
@@ -54,7 +57,6 @@ Features:
 <p align="center">
   <img src=".images/MustMail - Profile.png" width="45%" />
 </p>
-
 
 <p align="center">
  <img src=".images/MustMail - Admin.png" width="45%" />
@@ -65,53 +67,78 @@ Features:
 
 - Light mode is also available 
 - And application is fully responsive on mobile 
+  
 ## Roadmap
 
-### v0.3.1
- - ~~See if the application can support sending from aliases~~ Implemented 
+### Current release (v0.7.0)
 
-### v0.4.x
-- ~~Support additional database types~~ Implemented
-- ~~Support additional logging sinks~~ File and Syslog sinks implemented
-- ~~Add health check endpoint~~ Implemented
-- ~~Create SMTP accounts from environment variables so the web interface is not required for initial setup~~ Implemented
+- Store emails without requiring the recipient to have a MustMail account
+- Record rejected and failed deliveries for review on the admin Failed Messages page
+- API key-authenticated stats endpoint
+- Option to disable the web interface and run as an SMTP-only relay
+- Microsoft national / sovereign cloud support
+- Post-quantum TLS key exchange for OpenID Connect and Microsoft Graph
+- Forward inline (`cid:`) images as inline attachments
 
-### v0.5.x 
-- ~~Improve To and From restrictions, for example by supporting wildcard patterns such as *@example.com~~ Implemented
+### Planned
 
-### v0.5.5
-- ~~Add the ability to restrict an SMTP account to a specific sender or recipients~~ Implemented
+#### v0.8.x
+- Start and accept mail even if Microsoft Graph is unreachable at startup
+- Resend button (and bulk resend) on the admin Failed Messages page for emails with stored content
 
-### v0.6.x 
-- ~~Retry failed email deliveries with backoff~~ Implemented
-- ~~Send delivery errors to a notification address instead of only writing them to the logs~~ Implemented
+#### v0.9.x
+- Store-and-forward delivery queue: accept mail as soon as it is safely stored, then deliver in the background
+  - Only return a temporary (4xx) SMTP response if the email cannot be stored (e.g. disk full or database unavailable)
+  - Keep retrying temporary failures (outages, timeouts, throttling) with capped backoff; fail permanent errors immediately
+  - Configurable maximum queue age (`0` = retry forever)
+  - Pause delivery while Microsoft Graph is down rather than retrying every message individually
+  - Notify the notification address when an email has been queued for a long time, and when it finally fails
+  - Queue depth and oldest-message age on the dashboard and stats API
 
-### v0.7.x 
-- Trigger webhooks when emails are received 
-- ~~Don't require an account to already exist to store email~~ Implemented
-
-### v0.8.x
-- ~~Store emails that repeatedly fail to send and notify the notification address so an administrator can review them~~ Implemented
-- Add an admin dashboard for email statistics and ~~API endpoint~~ Partially Implemented
+#### v0.10.x
+- Trigger webhooks when emails are received
+- Expand the admin dashboard with email statistics
 - Add search in the web interface
 
-### v0.9.x
+#### v0.11.x
 - Add support for the Gmail Send API, subject to further research
 - Support a mode that does not require Microsoft Graph or the Gmail Send API, allowing emails to be viewed only through the web interface
 
+### Completed
+
+#### v0.6.x
+- Retry failed email deliveries with backoff
+- Send delivery errors to a notification address instead of only writing them to the logs
+
+#### v0.5.x
+- Wildcard patterns (e.g. `*@example.com`) for allowed senders and recipients
+- Restrict an SMTP account to specific senders or recipients
+
+#### v0.4.x
+- Support additional database types
+- Support additional logging sinks (File and Syslog)
+- Health check endpoint
+- Create SMTP accounts from environment variables so the web interface is not required for initial setup
+
+#### v0.3.x
+- Send from aliases
+
 ## Prerequisites
+
 - A Microsoft 365 Tenant.
 - A user with appropriate admin roles (Global Administrator, Privileged Role Administrator, Application Administrator, or Cloud Application Administrator) who can grant Application `Mail.Send`, `User.Read.All` and `MailboxSettings.Read` API permissions.
-  
-| Permission           | Why it's needed                                              |
-| -------------------- | ------------------------------------------------------------ |
-| Mail.Send            | Send email through Microsoft Graph                           |
-| User.Read.All        | Validate sender mailboxes and aliases                        |
-| MailboxSettings.Read | Retrieve mailbox settings and validate mailbox availability  |
 
-- OIDC provider - e.g Keycloak
+| Permission           | Why it's needed                                             |
+| -------------------- | ----------------------------------------------------------- |
+| Mail.Send            | Send email through Microsoft Graph                          |
+| User.Read.All        | Validate sender mailboxes and aliases                       |
+| MailboxSettings.Read | Retrieve mailbox settings and validate mailbox availability |
+
+- OIDC provider - e.g Keycloak (not required if the web interface is disabled, see [Web Interface](#web-interface))
+- Windows only: the latest [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist), which is needed to load libsodium (used to hash SMTP account passwords). MustMail will fail to start if libsodium cannot be loaded.
 
 ## High level setup
+
 1. Create Azure App, see the [Azure App](#azure-app-creation) section.
 2. Configure an IDP provider, see the [IDP Configuration](#idp-configuration) section.
 3. Run the application, see the [Running MustMail](#running-mustmail) section.
@@ -120,6 +147,7 @@ Features:
 6. Use MustMail to send an email, see the [Usage](#usage) section.
 
 ## Azure App Creation
+
 1. Go to the ['App registrations' section in Azure](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade).
 2. Click 'New Registration'.
 3. Enter a name and leave everything else as default.
@@ -127,7 +155,7 @@ Features:
 5. Choose 'Microsoft Graph', then select 'Application permissions', then find `Mail.Send` and tick it. Do the same for `User.Read.All` and `MailboxSettings.Read`. Finally, press 'Add permissions'.
 6. Grant admin consent by clicking 'Grant admin consent for Tenant Name' (where Tenant Name is the name of your Microsoft 365 tenant). Hit 'Yes' at confirmation.
 7. Navigate to 'Certificates & secrets' pane, choose the 'Client secrets' tab, then click 'New client secret', enter a description and set expiry to 24 months or a custom value. Copy the secret value and set the environment variable `MustMail__Graph__ClientSecret` to this value.
-   
+
 > [!TIP]
 > Set a reminder in your calendar now for 24 months' time to renew and update this secret.
 
@@ -136,55 +164,70 @@ Features:
 > [!IMPORTANT]
 > The secret value is only displayed once.
 
-9.  Navigate to the 'Overview' pane and copy the 'Application (client) ID' and set the environment variable `MustMail__Graph__ClientId` to this value. Copy the 'Directory (tenant) ID' and set the environment variable `MustMail__Graph__TenantId` to this value
+9. Navigate to the 'Overview' pane and copy the 'Application (client) ID' and set the environment variable `MustMail__Graph__ClientId` to this value. Copy the 'Directory (tenant) ID' and set the environment variable `MustMail__Graph__TenantId` to this value
 
 ## IDP Configuration
+
 To use MustMail you must provide an Identity provider that supports OpenID Connect (OIDC). Instructions for Keycloak and Microsoft Entra are provided but any identity provider should work. 
 
 ### Keycloak
+
 [Keycloak](https://www.keycloak.org/) is an Open Source Identity and Access Management.This section details how to use it with MustMail.
 
 1. Navigate to the Administration Console, click 'Clients' from the left hand side and then click 'Create client'.
+
 2. Set name. Set the environment variable `MustMail__OpenIdConnect__ClientId` to this value.
-<img src=".images\keycloak-1.png">
+   
+   <img src=".images\keycloak-1.png">
 
 3. Enable 'Client authentication'.
-<img src=".images\keycloak-2.png">
+   
+   <img src=".images\keycloak-2.png">
 
 4. Set 'Root URL', 'Valid redirect URLs' and 'Web origins'. Redirect URL should be address followed by /signin-oidc
-<img src=".images\keycloak-3.png">
+   
+   <img src=".images\keycloak-3.png">
 
 5. Once the client has been created, click 'Clients' from the left hand side, find the client, and switch to the Credentials tab. Copy the client secret. Set the environment variable `MustMail__OpenIdConnect__ClientSecret` to this value.
-<img src=".images\keycloak-4.png">
+   
+   <img src=".images\keycloak-4.png">
 
 6. Set the environment variable `MustMail__OpenIdConnect__Authority` to this value `YOURKEYCLOAKADDRESS/realms/YOURREALMNAME/`. Replacing `YOURKEYCLOAKADDRESS` and `YOURREALMNAME` respectively. 
 
 ### Microsoft Entra ID
+
 [Microsoft Entra ID](https://www.microsoft.com/en-gb/security/business/identity-access/microsoft-entra-id/) is a cloud-based identity and access management solution. This section details how to use it with MustMail.
 
 > [!TIP]
 > You can use the same App you created in <a href="#Azure-App-Creation" > Azure App Creation </a> section. If doing this add the Redirect URI by going to the 'Authentication (Preview)' pane, clicking 'Add redirect URI', choosing 'Web' and the using the same redirect URI format in step 2. 
+
 1. Go to the ['App registrations' section in Azure](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade).
+
 2. Click 'New Registration'.
+
 3. Set the app name, select web in the 'Select a platform' dropdown and set the Redirect URI. Redirect URI should be address followed by /signin-oidc.
-<img src=".images\entraid-1.png">
+   
+   <img src=".images\entraid-1.png">
 
 4. Navigate to the 'Certificates and secrets' pane. Change to the 'Client secrets' tab and click 'New client secret'. Set a description and expiry date and click 'Add'. Copy the secret value and set the environment variable `MustMail__OpenIdConnect__ClientSecret` to this value.
-<img src=".images\entraid-2.png">
+   
+   <img src=".images\entraid-2.png">
 
 > [!IMPORTANT]
 > The secret value is only displayed once.
 
 5. Navigate to the 'Token configuration' pane and click 'Add optional claim'. Chose ID and then tick the email checkbox. Finally click Add.
-<img src=".images\entraid-3.png">
+   
+   <img src=".images\entraid-3.png">
 
 > [!IMPORTANT]
 > You will get a popup saying "Some of these claims (email) require OpenId Connect scopes to be configured through the API permissions page or by checking the box below. Learn more". **Tick the box 'Turn on the Microsoft Graph email permission (required for claims to appear in token)'.**
 
-6.  Navigate to the 'Overview' pane and copy the 'Application (client) ID'. Set the environment variable `MustMail__OpenIdConnect__ClientId` to this value.
-7.  Click 'Endpoints' and copy the 'Authority URL (Accounts in this organizational directory only)'. Set the environment variable `MustMail__OpenIdConnect__Authority` to this value.
+6. Navigate to the 'Overview' pane and copy the 'Application (client) ID'. Set the environment variable `MustMail__OpenIdConnect__ClientId` to this value.
+7. Click 'Endpoints' and copy the 'Authority URL (Accounts in this organizational directory only)'. Set the environment variable `MustMail__OpenIdConnect__Authority` to this value.
 
 ### Generic
+
 This section details for how to use an Identity provider not listed. 
 
 The `MustMail__OpenIdConnect__Authority` environment variable should be set to base domain, MustMail will automatically perform OpenID discovery on `/.well-known/openid-configuration`
@@ -195,17 +238,24 @@ Client ID and Client Secret must be created in the provider and then set with th
 
 MustMail will use the claim `name` by default to fetch the user's name, however this can be overridden with  `MustMail__OpenIdConnect__NameClaim` environment variable.
 
+MustMail requests the `openid`, `profile` and `email` scopes. The client must be allowed to request the `email` scope, and the ID token must contain an `email` claim, as this is used to match users to the emails addressed to them.
+
 ## Running MustMail
 
 ### Docker image (recommend)
 
 Run MustMail in a container with these simple steps.
+
 > [!WARNING]
 > MustMail stores its database, certificates, and configuration in the `Data` directory. To avoid losing data when the container is recreated, you must mount `/app/Data` to persistent storage.
+
+> [!IMPORTANT]
+> The image has moved from `ghcr.io/bxdavies/mustmail` to `ghcr.io/bechoforest/mustmail`. The old image no longer receives updates, so update your `docker run` command or compose file if you are using it.
 
 #### Docker run
 
 Override any environment variable below to match your setup.
+
 ```bash
 docker run --name MustMail \
 -e MustMail__Graph__TenantId=your-tenant-id \
@@ -224,7 +274,9 @@ docker run --name MustMail \
 ```
 
 #### Docker compose
+
 Use Docker Compose for easier management. Fill in your values and you’re ready to go.
+
 ```yml
 services:
   mustmail:
@@ -251,71 +303,86 @@ services:
 Application will start the web interface on port 5000 by default and SMTP server on 465 and 587 using TLS and authentication
 
 ### Windows
+
 1. Download the binary release `MustMail-v0.0.0-win-x64.zip` (where 0.0.0 is the latest version) from [here](https://github.com/bechoforest/MustMail/releases/latest).
 2. Extract the zip file to `C:\MustMail`.
 3. Open a Command Prompt window and use the following commands to set the environment variables 
-```
-setx MustMail__Graph__TenantId "your-tenant-id"
-setx MustMail__Graph__ClientId "your-client-id"
-setx MustMail__Graph__ClientSecret "your-client-secret"
-setx MustMail__OpenIdConnect__Authority "https://keycloak.example.com/realms/master/"
-setx MustMail__OpenIdConnect__ClientId "mustmail"
-setx MustMail__OpenIdConnect__ClientSecret "your-oidc-client-secret"
-setx MustMail__Certificate__Password "password"
-setx MustMail__Mail__NotificationSenderAddress=servers@example.com
-setx MustMail__Mail__NotificationRecipientAddress=admin@example.com
+   
+   ```
+   setx MustMail__Graph__TenantId "your-tenant-id"
+   setx MustMail__Graph__ClientId "your-client-id"
+   setx MustMail__Graph__ClientSecret "your-client-secret"
+   setx MustMail__OpenIdConnect__Authority "https://keycloak.example.com/realms/master/"
+   setx MustMail__OpenIdConnect__ClientId "mustmail"
+   setx MustMail__OpenIdConnect__ClientSecret "your-oidc-client-secret"
+   setx MustMail__Certificate__Password "password"
+   setx MustMail__Mail__NotificationSenderAddress "servers@example.com"
+   setx MustMail__Mail__NotificationRecipientAddress "admin@example.com"
+   ```
 
-```
-4. Launch the executable, approve the firewall prompt, and test with [SmtpTest ](https://www.softpedia.com/get/Internet/E-mail/Mail-Utilities/SmtpTest.shtml).
-5. Open 'Task Scheduler'.
-6. Click 'Import Task' and select the `MustMail.xml` file located at `C:\MustMail`.
-7. Click 'Change User or Group'.
-8. Enter your username (your folder name in C:\Users) in the textbox and click 'Check Names'. It should find your username, then click 'Ok'.
-9.  Click 'OK'.
-10.  Right-click on the task and press 'Run'.
-11.  Test again with [SmtpTest](https://www.softpedia.com/get/Internet/E-mail/Mail-Utilities/SmtpTest.shtml).
+
+4. Install the latest [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) if it is not already installed. MustMail will fail to start without it.
+5. Optional, to enable post-quantum TLS on Windows 11 24H2 or Windows Server 2025, run the following in PowerShell as administrator and restart. See [Post-Quantum TLS](#post-quantum-tls).
+
+    ```powershell
+    Enable-TlsEccCurve -Name X25519_MLKEM768 -Position 0
+    ```
+
+6. Launch the executable, approve the firewall prompt, and test with [SmtpTest ](https://www.softpedia.com/get/Internet/E-mail/Mail-Utilities/SmtpTest.shtml).
+7. Open 'Task Scheduler'.
+8. Click 'Import Task' and select the `MustMail.xml` file located at `C:\MustMail`.
+9. Click 'Change User or Group'.
+10. Enter your username (your folder name in C:\Users) in the textbox and click 'Check Names'. It should find your username, then click 'Ok'.
+11. Click 'OK'.
+12. Right-click on the task and press 'Run'.
+13. Test again with [SmtpTest](https://www.softpedia.com/get/Internet/E-mail/Mail-Utilities/SmtpTest.shtml).
 
 Application will start the web interface on port 5000 by default and SMTP server on 465 and 587 using TLS and authentication
 
 #### Linux (untested)
+
 1. Download the binary release `MustMail-v0.0.0-linux-x64.tar.gz` (replace `0.0.0` with the latest version) from [here](https://github.com/bechoforest/MustMail/releases/latest).
 2. Extract the archive to `/opt/MustMail` (you may need sudo):
-```bash
-sudo mkdir -p /opt/MustMail
-sudo tar -xzf MustMail-v0.0.0-linux-x64.tar.gz -C /opt/MustMail
-```
+   
+   ```bash
+   sudo mkdir -p /opt/MustMail
+   sudo tar -xzf MustMail-v0.0.0-linux-x64.tar.gz -C /opt/MustMail
+   ```
 3. Change to the installation directory: `cd /opt/MustMail`.
 4. Make the executable runnable: `sudo chmod +x MustMail`.
-2. Create a systemd service to run MustMail once at startup after the network is online:
-   1. Create the service file: `sudo nano /etc/systemd/system/mustmail.service`
-   2. Add this:
-```
-[Unit]
-Description=Run MustMail once after network is online
-After=network-online.target
-Wants=network-online.target
+5. Create a systemd service to run MustMail once at startup after the network is online:
+6. Create the service file: `sudo nano /etc/systemd/system/mustmail.service`
+7. Add this:
+   
+   ```
+   [Unit]
+   Description=Run MustMail once after network is online
+   After=network-online.target
+   Wants=network-online.target
 
-[Service]
-Type=simple
-WorkingDirectory=/opt/MustMail
-ExecStart=/opt/MustMail/MustMail
-Restart=always
-RestartSec=10
 
-Environment="MustMail__Graph__TenantId=your-tenant-id"
-Environment="MustMail__Graph__ClientId=your-client-id"
-Environment="MustMail__Graph__ClientSecret=your-client-secret"
+   [Service]
+   Type=simple
+   WorkingDirectory=/opt/MustMail
+   ExecStart=/opt/MustMail/MustMail
+   Restart=always
+   RestartSec=10
 
-Environment="MustMail__OpenIdConnect__Authority=https://keycloak.example.com/realms/master/"
-Environment="MustMail__OpenIdConnect__ClientId=mustmail"
-Environment="MustMail__OpenIdConnect__ClientSecret=your-oidc-client-secret"
+   Environment="MustMail__Graph__TenantId=your-tenant-id"
+   Environment="MustMail__Graph__ClientId=your-client-id"
+   Environment="MustMail__Graph__ClientSecret=your-client-secret"
 
-Environment="MustMail__Mail__NotificationSenderAddress=servers@example.com"
-Environment=" MustMail__Mail__NotificationRecipientAddress=admin@example.com"
+   Environment="MustMail__OpenIdConnect__Authority=https://keycloak.example.com/realms/master/"
+   Environment="MustMail__OpenIdConnect__ClientId=mustmail"
+   Environment="MustMail__OpenIdConnect__ClientSecret=your-oidc-client-secret"
 
-[Install]
-WantedBy=multi-user.target
-```
+   Environment="MustMail__Mail__NotificationSenderAddress=servers@example.com"
+   Environment="MustMail__Mail__NotificationRecipientAddress=admin@example.com"
+
+   [Install]
+   WantedBy=multi-user.target
+
+   ```
 8. Reload systemd to apply changes: `sudo systemctl daemon-reload`.
 9. Enable the service so it runs once at boot: `sudo systemctl enable mustmail.service`.
 10. Reboot your system or start the service manually to test: `sudo systemctl start mustmail.service`.
@@ -393,6 +460,7 @@ Names for these settings might vary depending on your app, check its documentati
 If you’re running MustMail in Docker and your app is in another container on the same network, use the container name (e.g. `mustmail`) instead of `localhost` for `SMTP_HOST`.
 
 If you are letting MustMail manage the certificate (default), it will create a self-signed certificate. Most applications will validate the certificate, so the recommended approach is to add the certificate to your system's trusted certificate store, or configure the application you are using to trust the self-signed certificate. Check your application's documentation, but something like the below may be suggested:
+
 ```
 NODE_TLS_REJECT_UNAUTHORIZED=0 # Not recommended, as this disables certificate validation globally
 FORCE_TRUST_SERVER_CERT=true
@@ -414,12 +482,16 @@ When enabled, MustMail adds the following footer to the end of outgoing emails:
 When `Mail:StoreMailContent` is enabled, MustMail stores a copy of each email's content (body and attachments) in the `maildrop` folder within the `Data` directory, in addition to always keeping a record of its metadata (sender, subject, recipients, timestamp).
 
 Two separate retention periods control how long this data is kept:
+
 - `Mail:MailContentRetentionDays` (30 days by default) - how long the stored content (`.eml` file and attachments) is kept. Once this expires, the content is deleted but the email's metadata is kept.
 - `Mail:MailRetentionDays` (1461 days / ~4 years by default) - how long the email's metadata is kept before the record is removed entirely.
 
 ### Web Interface
 
 The web interface (login, message browsing, and the admin pages) can be disabled entirely by setting `Web:Enabled` to `false`, so MustMail runs purely as an SMTP-to-Graph relay with no HTTP login, maildrop download endpoints, or configuration UI. This also means the OpenID Connect environment variables are not required when the web interface is disabled - see [Required Environment Variables](#required-environment-variables).
+
+> [!WARNING]
+> The web interface can also be disabled from the Admin › Hosting page. Once disabled (after a restart) the Admin pages are no longer available, so to turn it back on you must set `Web:Enabled` to `true` in `appsettings.json` or with the `MustMail__Web__Enabled` environment variable.
 
 ### Failed Messages
 
@@ -429,19 +501,42 @@ Emails that are rejected (e.g. a disallowed sender or recipient) or that fail to
 
 MustMail can optionally expose a small, read-only stats endpoint (`GET /api/stats`) returning basic email counts. It is disabled by default and authenticated separately from the web interface using an API key, not the web UI's login.
 
-To enable it, set:
+The stats API is served by the web server, so it is only available when the web interface is enabled (`Web:Enabled` is `true`, the default).
+
+To enable it, set the following environment variables. The key must be set with an environment variable: it is not saved to `appsettings.json`, and if `MustMail__Api__Key` is not set every request is rejected with `401 Unauthorized`.
+
 ```
 MustMail__Api__Enabled=true
 MustMail__Api__Key=your-secret-key
 ```
 
-Then call the endpoint with the key as either a header or a query parameter named `X-Api-Key`:
+Then call the endpoint with the key as  a header named `X-Api-Key`:
+
 ```bash
 curl -H "X-Api-Key: your-secret-key" https://your-mustmail-host/api/stats
 ```
 
-> [!NOTE]
-> Query-string API keys are logged by most web servers and appear in browser history - prefer the header form outside of quick manual testing.
+Example response:
+
+```json
+{
+  "totalEmails": 120,
+  "contentStoredCount": 35,
+  "failedCount": 2,
+  "totalSmtpAccounts": 3,
+  "uniqueRecipients": 18
+}
+```
+
+### Post-Quantum TLS
+
+MustMail can use the hybrid post-quantum key exchange X25519MLKEM768 for its outbound TLS connections to your OpenID Connect provider and Microsoft Graph. Whether it is used depends on the operating system, and MustMail logs at startup whether it is available:
+
+- **Docker**: supported out of the box, the image is based on Ubuntu 26.04 which ships OpenSSL 3.5.
+- **Linux**: requires OpenSSL 3.5 or newer.
+- **Windows**: requires Windows 11 24H2 or Windows Server 2025, and the curve must be enabled by running `Enable-TlsEccCurve -Name X25519_MLKEM768 -Position 0` in PowerShell as administrator, followed by a restart.
+
+If it is not available, MustMail logs a warning and falls back to classical key exchange.
 
 ### Allowed Senders / Allowed Recipients
 
@@ -486,6 +581,7 @@ For security reasons, the following settings must be provided using environment 
 - `MustMail__Certificate__Password` (required only when MustMail__Certificate__Format is set to PFX, which is the default on Windows)
 - `MustMail__Mail__NotificationSenderAddress`
 - `MustMail__Mail__NotificationRecipientAddress`
+- `MustMail__Api__Key` (required only when `Api:Enabled` is true; MustMail will still start without it, but every stats API request will be rejected)
 
 MustMail will fail to start if any required environment variables are missing.
 
@@ -493,13 +589,13 @@ MustMail will fail to start if any required environment variables are missing.
 
 By default MustMail connects to the Microsoft global (commercial) cloud. To use a Microsoft national cloud, set the Entra authority host and Microsoft Graph endpoint for that cloud:
 
-| Cloud | `MustMail__Graph__AuthorityHost` | `MustMail__Graph__Endpoint` |
-| --- | --- | --- |
-| Global (default) | `https://login.microsoftonline.com/` | `https://graph.microsoft.com` |
-| US Government GCC | `https://login.microsoftonline.com/` | `https://graph.microsoft.com` |
-| US Government GCC High (L4) | `https://login.microsoftonline.us/` | `https://graph.microsoft.us` |
-| US Government DoD (L5) | `https://login.microsoftonline.us/` | `https://dod-graph.microsoft.us` |
-| China (21Vianet) | `https://login.chinacloudapi.cn/` | `https://microsoftgraph.chinacloudapi.cn` |
+| Cloud                       | `MustMail__Graph__AuthorityHost`     | `MustMail__Graph__Endpoint`               |
+| --------------------------- | ------------------------------------ | ----------------------------------------- |
+| Global (default)            | `https://login.microsoftonline.com/` | `https://graph.microsoft.com`             |
+| US Government GCC           | `https://login.microsoftonline.com/` | `https://graph.microsoft.com`             |
+| US Government GCC High (L4) | `https://login.microsoftonline.us/`  | `https://graph.microsoft.us`              |
+| US Government DoD (L5)      | `https://login.microsoftonline.us/`  | `https://dod-graph.microsoft.us`          |
+| China (21Vianet)            | `https://login.chinacloudapi.cn/`    | `https://microsoftgraph.chinacloudapi.cn` |
 
 GCC tenants use the same endpoints as the global cloud, so no changes are needed. Source: [Microsoft Graph national cloud deployments](https://learn.microsoft.com/en-us/graph/deployments).
 
@@ -508,6 +604,7 @@ If you use Microsoft Entra ID for the web UI login, also make sure `MustMail__Op
 ### Databases
 
 By default MustMail uses an SQLite database stored in the Data directory. When running in Docker this directory is located at /app/Data. However if you wish you can change this path or use a completely different database. MustMail supports the following databases:
+
 - [SQLite](https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.Sqlite.Core)
 - [Postgresql](https://www.nuget.org/packages/Npgsql.EntityFrameworkCore.PostgreSQL)
 - [MySQL](https://www.nuget.org/packages/MySql.EntityFrameworkCore)
@@ -522,11 +619,12 @@ MustMail__ConnectionStrings__Postgres=Host=postgresql;Port=5432;Database=mustmai
 MustMail__ConnectionStrings__MySQL=Server=mysql;Port=3306;Database=mustmail;Uid=mustmail;Pwd=password;
 MustMail__ConnectionStrings__SqlServer=Server=sqlserver;Database=mustmail;User Id=mustmail;Password=password
 MustMail__ConnectionStrings__AzureSql=Server=tcp:myserver.database.windows.net,1433;Database=mustmail;User ID=mustmail@myserver;Password=password;Trusted_Connection=False;Encrypt=True;
- ```
+```
 
 More configuration options are available for each connection string. For detailed examples and provider-specific settings, see [ConnectionStrings.com](https://www.connectionstrings.com) or click the relevant database link above.
 
-### Certificate  
+### Certificate
+
 By default, MustMail will manage and create a self-signed certificate and store it in the data folder. Setting `MustMail__Certificate__Managed=False` allows you to provide your own certificate files.
 
 The certificate format is automatically detected based on the operating system:
@@ -554,6 +652,7 @@ MustMail__Certificate__PFXPath=
 ```
 
 ### Logging
+
 By default logs are written to:
 
 - Console (all platforms)
@@ -563,6 +662,7 @@ By default logs are written to:
 ```bash
 docker logs mustmail
 ```
+
 #### Linux users:
 
 ```bash
@@ -570,6 +670,7 @@ journalctl -u mustmail
 ```
 
 #### Windows users:
+
 ##### If you're just running the EXE:
 
 When running interactively, logs are written to the console window.
@@ -578,11 +679,16 @@ When running interactively, logs are written to the console window.
 
 Configure a file logging sink in Serilog.
 
-### appsettings.json reference  
+### appsettings.json reference
+
 ```json
 {
   "AllowedHosts": "*",
   "Urls": "http://localhost:5000/",
+  "Graph": {
+    "AuthorityHost": "https://login.microsoftonline.com/", // Change only for national/sovereign clouds
+    "Endpoint": "https://graph.microsoft.com" // Change only for national/sovereign clouds
+  },
   "Smtp": {
     "Host": "localhost",
     "AllowInsecure": false,
@@ -614,8 +720,7 @@ Configure a file logging sink in Serilog.
     "Enabled": true // Set to false to run as an SMTP-only relay with no web interface
   },
   "Api": {
-    "Enabled": false, // Set to true to expose the /api/stats endpoint
-    "Key": "" // Required if Enabled is true - the value clients must pass as X-Api-Key
+    "Enabled": false // Set to true to expose the /api/stats endpoint, the key must be set with the MustMail__Api__Key environment variable
   },
   "Serilog": {
     "Using": [
@@ -661,6 +766,7 @@ Configure a file logging sink in Serilog.
 ```
 
 On first run, the application will automatically create and populate appsettings.json in the Data folder. By default, the Data folder is located alongside the application executable (or /app/Data when running in Docker) with the following defaults:
+
 - Console logging enabled
 - Managed certificates enabled and saved in the `Data` folder
 - SQLite database stored in the `Data` directory
@@ -670,7 +776,10 @@ After the first run, you can modify the appsettings.json file and the applicatio
 
 Serilog configuration details can be found on their wiki [here](https://github.com/serilog/serilog/wiki/Configuration-Basics#minimum-level).
 
+# 
+
 ## Contributing
+
 Contributions are what make the open source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
 
 If you have a suggestion that would make this better, please fork the repo and create a pull request. You can also simply open an issue with the tag "enhancement".
@@ -691,6 +800,11 @@ Don't forget to give the project a star! Thanks again!
 [morawskim/swaks](https://hub.docker.com/r/morawskim/swaks) & [packer-images](https://github.com/morawskim/packer-images) by [Marcin Morawski](https://morawskim.pl/) - Swaks in a docker container.
 
 [SmptTest](https://www.kabsoftware.com/smtptest/) by [Kab Software](https://www.kabsoftware.com/) - SmtpTest is a small, 64bit Windows program that lets you easily test SMTP servers and relays
+
 ## License
 
 Distributed under the AGPL-3.0 License. See `LICENSE.txt` for more information.
+
+MustMail also grants an additional permission under section 7 of the AGPL, allowing it to be distributed together with Microsoft's SQL Server client libraries, which are not open source. See `LICENSE-EXCEPTION.txt` for the exact terms.
+
+Third-party packages and their licenses are listed in `THIRD-PARTY-NOTICES.json`, with full license texts in the `licenses` folder. Regenerate them after changing packages with `dotnet msbuild MustMail.App -t:UpdateThirdPartyNotices`, which requires the [nuget-license](https://github.com/sensslen/nuget-license) .NET tool.
