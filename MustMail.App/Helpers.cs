@@ -1,4 +1,8 @@
 ﻿using Microsoft.Extensions.Configuration.EnvironmentVariables;
+using Microsoft.Win32;
+using Serilog;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -57,6 +61,45 @@ public static class Helpers
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MustMail__OpenIdConnect__ClientSecret")))
             throw new InvalidOperationException(
                                                 "The environment variable 'MustMail__OpenIdConnect__ClientSecret' must be set.");
+    }
+
+    public static void CheckPostQuantumKeyExchange()
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            // Group policy overrides the local setting
+            string[]? eccCurves =
+                Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Cryptography\Configuration\SSL\00010002", "EccCurves", null) as string[] ??
+                Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Cryptography\Configuration\Local\SSL\00010002", "EccCurves", null) as string[];
+
+            if (eccCurves != null && eccCurves.Contains("x25519_mlkem768", StringComparer.OrdinalIgnoreCase))
+            {
+                Log.Information("Schannel has post-quantum key exchange enabled");
+            }
+            else
+            {
+                Log.Warning(
+                            "Schannel does not have post-quantum key exchange enabled, run 'Enable-TlsEccCurve -Name X25519_MLKEM768 -Position 0' as administrator. Requires Windows 11 24H2 or Windows Server 2025");
+            }
+        }
+        else
+        {
+            long openSslVersion = SafeEvpPKeyHandle.OpenSslVersion;
+
+            // Version is encoded as 0xMNN00PP0
+            string openSslVersionString = $"{(openSslVersion >> 28) & 0xF}.{(openSslVersion >> 20) & 0xFF}.{(openSslVersion >> 4) & 0xFF}";
+
+            if (openSslVersion >= 0x30500000L)
+            {
+                Log.Information("OpenSSL {OpenSslVersion} supports post-quantum key exchange", openSslVersionString);
+            }
+            else
+            {
+                Log.Warning(
+                            "OpenSSL {OpenSslVersion} does not support post-quantum key exchange, OpenSSL 3.5 or newer is required",
+                            openSslVersionString);
+            }
+        }
     }
 
     public static string ToPlaceholder(string? value)

@@ -95,6 +95,9 @@ builder.Services.AddSerilog();
 Log.Information("MustMail");
 Log.Information(Assembly.GetEntryAssembly()!.GetName().Version?.ToString(3)!);
 
+// Check post-quantum key exchange is available for OIDC and Graph
+Helpers.CheckPostQuantumKeyExchange();
+
 // Validate required environment variables
 Helpers.ValidateEnvironmentVariables();
 
